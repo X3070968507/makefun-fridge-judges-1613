@@ -8,10 +8,13 @@ only.
 
 import os
 
+# Sharpened from the first draft (154 chars): "your fourth visit" pins
+# the blame on one person for the group chat, and dropping "already"
+# lands the punchline faster. 147 chars, well inside the 180 cap.
 LINE = (
-    "Family group chat, 2 AM: That's the fourth visit tonight—either "
-    "commit to the leftover noodles already or admit you're just here "
-    "to check if I missed you."
+    "Family group chat, 2 AM: That's your fourth visit tonight—either "
+    "commit to the leftover noodles or admit you're just here to check "
+    "if I missed you."
 )
 
 OUTPUT_DIR = "/output"
@@ -63,7 +66,13 @@ def _write_to(output_dir: str) -> str:
             pass
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
     try:
-        os.write(fd, (LINE + "\n").encode("utf-8"))
+        data = (validate(LINE) + "\n").encode("utf-8")
+        while data:  # os.write may accept only part of the buffer
+            written = os.write(fd, data)
+            if written <= 0:
+                raise OSError("short write to entry file")
+            data = data[written:]
+        os.fsync(fd)
     finally:
         os.close(fd)
     os.chmod(path, 0o644)
