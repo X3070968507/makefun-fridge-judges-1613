@@ -20,11 +20,27 @@ MAX_CHARS = 180
 
 
 def validate(line: str) -> str:
-    """Guard the brief's contract: one non-blank line, 1-180 characters."""
+    """Guard the brief's contract: exactly one sentence, 1-180 characters.
+
+    Beyond the length cap, reject anything that would read as more (or
+    less) than one clean sentence in the group chat: embedded newlines,
+    control characters, padding, doubled spaces, or a second sentence
+    terminator hiding mid-line.
+    """
     if "\n" in line or "\r" in line:
         raise ValueError("entry must be a single line")
     if not line.strip():
         raise ValueError("entry must not be blank")
+    if line != line.strip():
+        raise ValueError("entry must not have leading/trailing whitespace")
+    if "  " in line:
+        raise ValueError("entry must not contain doubled spaces")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in line):
+        raise ValueError("entry must not contain control characters")
+    if line[-1] not in ".!?":
+        raise ValueError("entry must end with sentence punctuation")
+    if any(ch in ".!?" for ch in line[:-1]):
+        raise ValueError("entry must be exactly one sentence")
     if not 1 <= len(line) <= MAX_CHARS:
         raise ValueError(f"entry must be 1-{MAX_CHARS} chars, got {len(line)}")
     line.encode("utf-8")  # raises if not encodable as UTF-8
